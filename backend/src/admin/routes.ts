@@ -315,7 +315,7 @@ async function seasonScores(deps: AdminDeps, seasonId: string) {
     received.set(agent_user_id, stats)
   }
 
-  return new Map(
+  const students = new Map(
     active.map(({ user_id: id }) => {
       const stats = received.get(id)
       return [
@@ -323,12 +323,12 @@ async function seasonScores(deps: AdminDeps, seasonId: string) {
         {
           automated: scores.get(id),
           peer: stats ? stats.total / stats.count : undefined,
-          given: given.get(id) ?? 0,
           received: stats?.count ?? 0,
         },
       ] as const
     }),
   )
+  return { students, given }
 }
 
 async function csvStudents(deps: AdminDeps, ids: Iterable<string>) {
@@ -340,11 +340,14 @@ async function csvStudents(deps: AdminDeps, ids: Iterable<string>) {
 }
 
 async function leaderboardCsv(deps: AdminDeps, seasonId: string): Promise<string> {
-  const scores = await seasonScores(deps, seasonId)
+  const { students, given } = await seasonScores(deps, seasonId)
   const lines = ['Student,AutomatedScore,PeerScore,RatingsGiven,RatingsReceived']
-  for (const { id, name } of await csvStudents(deps, scores.keys())) {
-    const row = scores.get(id)
-    if (row) lines.push([csvText(name), row.automated, row.peer, row.given, row.received].join(','))
+  for (const { id, name } of await csvStudents(deps, students.keys())) {
+    const row = students.get(id)
+    if (row)
+      lines.push(
+        [csvText(name), row.automated, row.peer, given.get(id) ?? 0, row.received].join(','),
+      )
   }
   return `${lines.join('\r\n')}\r\n`
 }
@@ -357,27 +360,34 @@ async function allSeasonsCsv(deps: AdminDeps, envId: string): Promise<string> {
   for (const season of seasons.reverse()) {
     if (!season.game_count) continue
     const scores = await seasonScores(deps, season.id)
-    if (![...scores.values()].some((row) => row.automated !== undefined)) continue
+    if (![...scores.students.values()].some((row) => row.automated !== undefined)) continue
     columns.push(scores)
-    for (const id of scores.keys()) ids.add(id)
+    for (const id of scores.students.keys()) ids.add(id)
     const label = season.label || season.id.slice(0, 8)
-    header.push(csvText(`${label} Automated`), csvText(`${label} Peer`))
+    header.push(
+      csvText(`${label} Automated`),
+      csvText(`${label} Peer`),
+      csvText(`${label} Ratings Given`),
+    )
   }
 
-  const lines = [[...header, 'Average Automated', 'Average Peer'].join(',')]
+  const lines = [[...header, 'Total Ratings Given', 'Average Automated', 'Average Peer'].join(',')]
   for (const { id, name } of await csvStudents(deps, ids)) {
     const cells = [csvText(name)]
     let automated = 0
     let peer = 0
-    for (const scores of columns) {
-      const row = scores.get(id)
+    let totalGiven = 0
+    for (const { students, given } of columns) {
+      const row = students.get(id)
+      const count = given.get(id) ?? 0
       const score = row?.automated ?? 0
       const rating = row?.peer ?? 0
-      cells.push(String(score), String(rating))
+      cells.push(String(score), String(rating), String(count))
+      totalGiven += count
       automated += score
       peer += rating
     }
-    lines.push([...cells, automated / columns.length, peer / columns.length].join(','))
+    lines.push([...cells, totalGiven, automated / columns.length, peer / columns.length].join(','))
   }
   return `${lines.join('\r\n')}\r\n`
 }

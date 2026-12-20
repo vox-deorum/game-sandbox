@@ -37,12 +37,14 @@ Bob Smith,72.3,,5,0
 Include a season when its automated board has at least one student score, even if that score is zero. A season with only peer ratings or builtin results does not count. Playground follows the same rule.
 
 ```csv
-Student,Season 1 Automated,Season 1 Peer,Season 2 Automated,Season 2 Peer,Average Automated,Average Peer
-Alice Chen,80,4,90,5,85,4.5
-Bob Smith,70,3,0,0,35,1.5
+Student,Season 1 Automated,Season 1 Peer,Season 1 Ratings Given,Season 2 Automated,Season 2 Peer,Season 2 Ratings Given,Total Ratings Given,Average Automated,Average Peer
+Alice Chen,80,4,3,90,5,4,7,85,4.5
+Bob Smith,70,3,2,0,0,1,3,35,1.5
 ```
 
-Each season contributes two columns, oldest season first, using its label or the first eight characters of its ID. Scores follow the selected season rules, with missing scores and missed seasons counted as zero. Each average divides its own total by the number of included seasons. If none qualify, the file contains only the student and average headings.
+Each season contributes three columns, oldest season first, using its label or the first eight characters of its ID. Scores follow the selected season rules, with missing scores and missed seasons counted as zero. Each average divides its own total by the number of included seasons.
+
+**Total Ratings Given** adds up the student's ratings across included seasons. In the example, Bob submitted only in Season 1 but also rated an agent in Season 2. All three ratings count. If no seasons qualify, the file contains only the student, total and average headings.
 
 ## Automated board
 

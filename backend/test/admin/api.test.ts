@@ -537,7 +537,7 @@ describe('admin API', () => {
         feedback: '',
       })
       expect((await app.inject({ url, headers: OPERATOR })).body).toBe(
-        'Student,Average Automated,Average Peer\r\n',
+        'Student,Total Ratings Given,Average Automated,Average Peer\r\n',
       )
 
       for (const [label, score] of [
@@ -564,24 +564,41 @@ describe('admin API', () => {
           failed: false,
         })
         await storage.setRunStatus(run.id, 'completed')
+        await storage.upsertRating({
+          season_id: id,
+          env_id: ENV_ID,
+          rater_user_id: users.idOf('carol'),
+          agent: { kind: 'builtin', name: 'naive' },
+          score: 4,
+          feedback: 'Good baseline',
+        })
         if (label === 'Playground') {
           const bob = await seedSubmission(id, 'bob', { withSnapshot: false })
           await storage.upsertRating({
             season_id: id,
             env_id: ENV_ID,
-            rater_user_id: 'sam',
+            rater_user_id: users.idOf('carol'),
             agent: agentRef(bob),
             score: 3,
             feedback: '',
+          })
+        } else {
+          await storage.upsertRating({
+            season_id: id,
+            env_id: ENV_ID,
+            rater_user_id: 'bob',
+            agent: ref,
+            score: 4,
+            feedback: 'Good flight',
           })
         }
       }
       const csv = await app.inject({ url, headers: OPERATOR })
       expect(csv.headers['cache-control']).toContain('no-store')
       expect(csv.body.split('\r\n')).toEqual([
-        `Student,Playground Automated,Playground Peer,"'=Final, round Automated","'=Final, round Peer",Average Automated,Average Peer`,
-        'bob,0,3,0,0,0,1.5',
-        'carol,0,0,90,0,45,0',
+        `Student,Playground Automated,Playground Peer,Playground Ratings Given,"'=Final, round Automated","'=Final, round Peer","'=Final, round Ratings Given",Total Ratings Given,Average Automated,Average Peer`,
+        'bob,0,3,0,0,0,1,1,0,1.5',
+        'carol,0,0,2,90,4,1,3,45,2',
         '',
       ])
     })
@@ -1849,7 +1866,7 @@ describe('admin API', () => {
         url: `/api/admin/environments/${ENV_ID}/leaderboard.csv`,
         headers: OPERATOR,
       })
-      expect(all.body).toBe('Student,Average Automated,Average Peer\r\n')
+      expect(all.body).toBe('Student,Total Ratings Given,Average Automated,Average Peer\r\n')
     })
 
     it('404s the status route for an unknown season', async () => {
@@ -1926,7 +1943,7 @@ describe('admin API', () => {
       })
       const label = id.slice(0, 8)
       expect(all.body).toBe(
-        `Student,${label} Automated,${label} Peer,Average Automated,Average Peer\r\ncarol,7,0,7,0\r\n`,
+        `Student,${label} Automated,${label} Peer,${label} Ratings Given,Total Ratings Given,Average Automated,Average Peer\r\ncarol,7,0,0,0,7,0\r\n`,
       )
     })
   })
