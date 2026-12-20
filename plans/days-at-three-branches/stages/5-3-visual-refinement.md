@@ -79,6 +79,12 @@ The bridge pass keeps the terrain and dedicated bridge source atlases unmipmappe
 
 Focused automated checks cover source extraction and registration, deterministic component composition, direct colour and ink-joint ordering, prepared portal overlap, inset shared masks, cross-edge shadows, and mipmapped component output. Gate B then uses owner visual review of the pinned fixture and representative generated villages at fitted, middle, close, and night views. The relevant bridge source and component renderer tests run before the full stage verification set.
 
+The [bridge and prop comparison](../art/bridge-comparison/crossing.png) proposes timber rails, iron straps and capped posts for straight crossings. The [hand-drawn fittings](../art/bridge-comparison/joinery.svg) frame the existing board art. Four boards per cell overlap slightly above dark backing so the river no longer shows through wide gaps. The rails stop short of both landings. Compact crossings keep their existing construction.
+
+The same study sizes crates at 76% of their current width, lanterns at 80% and benches at about 89%. Check the gap between crate and stall, the pair of lanterns and the benches near the fork. Only the artwork and its outline shrink. The original collision boxes remain, so review the apparent walking space around the crate before adopting the smaller size.
+
+Run `node plans/days-at-three-branches/art/riverbank-comparison/preview.mjs --bridge` to write the fittings sheet and paired views to `tmp/bridge/`. Optional arguments after the flag are a recording path and an output directory. The [preview](../art/bridge-comparison/study.mjs) uses the live banks for both views. Bridge construction and prop sizes await owner selection.
+
 ### 2. High-resolution pines
 
 Desired result: pines create readable village massing at fitted view, while base, canopy, and line work hold up nearby.

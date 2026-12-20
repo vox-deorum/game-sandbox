@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="128" viewBox="0 0 768 128">
+  <defs>
+    <linearGradient id="cedar" x2="0" y2="1">
+      <stop stop-color="#69402a"/><stop offset=".12" stop-color="#ba8551"/>
+      <stop offset=".46" stop-color="#996037"/><stop offset=".8" stop-color="#84532e"/>
+      <stop offset="1" stop-color="#55321e"/>
+    </linearGradient>
+    <linearGradient id="iron" x2="0.3" y2="1">
+      <stop stop-color="#202632"/><stop offset=".32" stop-color="#57606a"/>
+      <stop offset=".45" stop-color="#434753"/><stop offset="1" stop-color="#222632"/>
+    </linearGradient>
+    <g id="stud" stroke="#282022" stroke-width="3">
+      <circle r="10" fill="#76512f"/><path d="M-6 3L-5-5 3-7 7-2 4 5Z" fill="#d3a45c" stroke="none"/>
+      <path d="M-5-1L-3-5 3-5" fill="none" stroke="#f2d49e"/>
+    </g>
+  </defs>
+  <!-- A scarfed beam, an iron-bound post and a pinned strap. -->
+  <g stroke-linejoin="round">
+    <path fill="url(#cedar)" stroke="#30201b" stroke-width="8"
+      d="M4 24L101 23 109 28 115 24 283 22 394 25 508 22V103L425 100 420 95 405 101 165 104 72 100 4 102Z"/>
+    <path stroke="#d19a5e" stroke-width="4" fill="none" d="M9 32L75 31M143 31L269 28M310 30L402 32 502 29M98 81Q155 71 174 82T233 86M321 66L436 60"/>
+    <path fill="#502c1d" d="M5 44L95 47 42 52ZM12 68Q116 59 142 48T217 46Q165 42 150 53T12 68M291 39L473 44 412 45ZM344 80L507 72 456 79ZM277 88L399 86 361 90ZM5 90L120 93 29 94Z"/>
+    <path fill="none" stroke="#603a22" stroke-width="3" d="M24 75Q109 73 135 64T191 68 236 72M161 60Q172 53 184 61T161 60M314 55L493 51M293 76L399 69"/>
+    <path fill="none" stroke="#3b241c" stroke-width="6" d="M228 23V45L282 81V102"/>
+    <path fill="none" stroke="#d49a5e" stroke-width="3" d="M233 26V43L287 79V96"/>
+    <g transform="translate(576 64)">
+      <path fill="url(#iron)" stroke="#221c1c" stroke-width="7" d="M-55-40L-39-56 41-55 56-40 55 38 38 56-42 54-56 37Z"/>
+      <path fill="#ac7548" stroke="#30201b" stroke-width="5" d="M-44-12L-27-37 8-43 36-26 44 7 22 38-11 42-40 22Z"/>
+      <path fill="none" stroke="#673e25" stroke-width="4" d="M-31 8Q-39-21-11-30T29-13Q45 20 10 30T-24-12Q-10-33 12-18T13 16Q-5 26-14 6T5-9M-23 35L-7 12-15 32"/>
+      <path fill="none" stroke="#e1ae70" stroke-width="3" d="M-39-11L-25-34 9-39M34-9Q42 10 22 26"/>
+      <use href="#stud"/>
+    </g>
+    <g transform="translate(704 64)">
+      <path fill="url(#iron)" stroke="#211c1c" stroke-width="6" d="M-29-40L-22-48 22-48 29-42 28 43 22 48-23 48-29 40Z"/>
+      <path stroke="#83817a" stroke-width="3" d="M-20-40H20M-21-30V25M21-22V15"/>
+      <use href="#stud" y="-22"/><use href="#stud" y="22"/>
+    </g>
+  </g>
+</svg>

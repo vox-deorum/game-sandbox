@@ -4,11 +4,17 @@ import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 
-const output = process.argv[3] ?? 'tmp/riverbank'
+const bridge = process.argv.includes('--bridge')
+const args = process.argv.slice(2).filter((arg) => arg !== '--bridge')
+const output = args[1] ?? (bridge ? 'tmp/bridge' : 'tmp/riverbank')
 await mkdir(output, { recursive: true })
-const recording = process.argv[2] ?? 'frontend/test/fixtures/three-branches-recording.jsonl'
+const recording = args[0] ?? 'frontend/test/fixtures/three-branches-recording.jsonl'
 const [header, state] = (await readFile(recording, 'utf8')).split('\n').slice(0, 2).map(JSON.parse)
-const svg = await readFile(new URL('riverbank.svg', import.meta.url), 'base64')
+const svg = await readFile(
+  new URL(bridge ? '../bridge-comparison/joinery.svg' : 'riverbank.svg', import.meta.url),
+  'base64',
+)
+const bridgePreview = bridge ? await import('../bridge-comparison/study.mjs') : null
 const server = await createServer({
   root: 'frontend',
   optimizeDeps: { entries: ['../environments/three_branches/renderer/index.ts'] },
@@ -24,6 +30,7 @@ const server = await createServer({
         })
       },
       transform(source, id) {
+        if (bridgePreview) return bridgePreview.transform(source, id)
         if (!id.endsWith('/three_branches/renderer/map/map-layer.ts')) return
         const call = 'reedMarksGraphics(art.contours, art.routes.visualRows, names, cellSize)'
         if (!source.includes(call)) throw Error('Check the reed layer insertion point')
@@ -53,17 +60,19 @@ try {
     await page.goto(`${server.resolvedUrls.local[0]}study.html`)
     const renderer = `/@fs/${resolve('environments/three_branches/renderer/index.ts').replaceAll('\\', '/')}`
     await page.evaluate(
-      async ({ variant, header, state, renderer, svg }) => {
+      async ({ variant, header, state, renderer, svg, bridge }) => {
         if (variant === 'study') {
           const sheet = new Image()
           sheet.src = `data:image/svg+xml;base64,${svg}`
           await sheet.decode()
-          window.bankStudy = Array.from({ length: sheet.width / 256 }, (_, i) => {
-            const canvas = document.createElement('canvas')
-            canvas.width = canvas.height = 256
-            canvas.getContext('2d').drawImage(sheet, i * 256, 0, 256, 256, 0, 0, 256, 256)
-            return canvas
-          })
+          if (bridge) window.joinery = sheet
+          else
+            window.bankStudy = Array.from({ length: sheet.width / 256 }, (_, i) => {
+              const canvas = document.createElement('canvas')
+              canvas.width = canvas.height = 256
+              canvas.getContext('2d').drawImage(sheet, i * 256, 0, 256, 256, 0, 0, 256, 256)
+              return canvas
+            })
         }
         const { ThreeBranchesRenderer } = await import(renderer)
         const view = ThreeBranchesRenderer.mount({
@@ -78,12 +87,18 @@ try {
         }
         await window.show(600, 'midday')
       },
-      { variant, header, state, renderer, svg },
+      { variant, header, state, renderer, svg, bridge },
     )
     await page.waitForSelector('[data-three-branches-assets=ready]', { timeout: 45000 })
     if (variant === 'study') {
       const sheet = await page.evaluate(() => {
         const canvas = document.createElement('canvas')
+        if (window.joinery) {
+          canvas.width = window.joinery.width
+          canvas.height = window.joinery.height
+          canvas.getContext('2d').drawImage(window.joinery, 0, 0)
+          return canvas.toDataURL().split(',')[1]
+        }
         canvas.width = window.bankStudy.length * 256
         canvas.height = 256
         for (const [i, frame] of window.bankStudy.entries()) {
@@ -91,7 +106,10 @@ try {
         }
         return canvas.toDataURL().split(',')[1]
       })
-      await writeFile(`${output}/riverbank.png`, Buffer.from(sheet, 'base64'))
+      await writeFile(
+        `${output}/${bridge ? 'joinery' : 'riverbank'}.png`,
+        Buffer.from(sheet, 'base64'),
+      )
     }
     for (const [name, delta] of [
       ['wide', 1800],
