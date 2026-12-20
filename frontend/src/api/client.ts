@@ -1413,6 +1413,10 @@ export function leaderboardCsvUrl(seasonId: string): string {
   return `${API_BASE}/admin/seasons/${encodeURIComponent(seasonId)}/leaderboard.csv`
 }
 
+export function allSeasonsCsvUrl(envId: string): string {
+  return `${API_BASE}/admin/environments/${encodeURIComponent(envId)}/leaderboard.csv`
+}
+
 /** The operator download URL for a whole season's active submissions, as one `.tar.gz`. */
 export function adminSeasonDownloadUrl(seasonId: string): string {
   return `${API_BASE}/admin/seasons/${encodeURIComponent(seasonId)}/submissions/download`

@@ -287,19 +287,18 @@ async function buildSeasonSubmissionArchive(
 }
 
 /** Quote CSV delimiters and keep spreadsheet applications from treating names as formulas. */
-function csvStudent(name: string): string {
+function csvText(name: string): string {
   const safe = /^(?:[\t\r\n]|\s*[=+@-])/.test(name) ? `'${name}` : name
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
 }
 
 /** Join the latest completed board and season ratings by student, including unscored submitters. */
-async function leaderboardCsv(deps: AdminDeps, seasonId: string): Promise<string> {
+async function seasonScores(deps: AdminDeps, seasonId: string) {
   const [active, board, ratings] = await Promise.all([
     deps.storage.listActiveSubmissionsBySeason(seasonId),
     deps.storage.getAutomatedBoard(seasonId),
     deps.storage.listRatingsBySeason(seasonId),
   ])
-  const names = await deps.userDirectory.namesFor(active.map((row) => row.user_id))
   const scores = new Map<string, number>()
   for (const { agent, mean_score } of board) {
     if (agent.kind === 'submission') scores.set(agent.user_id, mean_score)
@@ -316,28 +315,92 @@ async function leaderboardCsv(deps: AdminDeps, seasonId: string): Promise<string
     received.set(agent_user_id, stats)
   }
 
+  return new Map(
+    active.map(({ user_id: id }) => {
+      const stats = received.get(id)
+      return [
+        id,
+        {
+          automated: scores.get(id),
+          peer: stats ? stats.total / stats.count : undefined,
+          given: given.get(id) ?? 0,
+          received: stats?.count ?? 0,
+        },
+      ] as const
+    }),
+  )
+}
+
+async function csvStudents(deps: AdminDeps, ids: Iterable<string>) {
+  const students = [...ids]
+  const names = await deps.userDirectory.namesFor(students)
+  return students
+    .map((id) => ({ id, name: names.get(id) ?? id }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+}
+
+async function leaderboardCsv(deps: AdminDeps, seasonId: string): Promise<string> {
+  const scores = await seasonScores(deps, seasonId)
   const lines = ['Student,AutomatedScore,PeerScore,RatingsGiven,RatingsReceived']
-  const students = active.map(({ user_id }) => ({
-    id: user_id,
-    name: names.get(user_id) ?? user_id,
-  }))
-  for (const { id, name } of students.sort((a, b) => a.name.localeCompare(b.name))) {
-    const stats = received.get(id)
-    lines.push(
-      [
-        csvStudent(name),
-        scores.get(id),
-        stats ? stats.total / stats.count : '',
-        given.get(id) ?? 0,
-        stats?.count ?? 0,
-      ].join(','),
-    )
+  for (const { id, name } of await csvStudents(deps, scores.keys())) {
+    const row = scores.get(id)
+    if (row) lines.push([csvText(name), row.automated, row.peer, row.given, row.received].join(','))
+  }
+  return `${lines.join('\r\n')}\r\n`
+}
+
+async function allSeasonsCsv(deps: AdminDeps, envId: string): Promise<string> {
+  const seasons = await deps.storage.listSeasons({ envId, scope: 'all' })
+  const columns = []
+  const ids = new Set<string>()
+  const header = ['Student']
+  for (const season of seasons.reverse()) {
+    if (!season.game_count) continue
+    const scores = await seasonScores(deps, season.id)
+    if (![...scores.values()].some((row) => row.automated !== undefined)) continue
+    columns.push(scores)
+    for (const id of scores.keys()) ids.add(id)
+    const label = season.label || season.id.slice(0, 8)
+    header.push(csvText(`${label} Automated`), csvText(`${label} Peer`))
+  }
+
+  const lines = [[...header, 'Average Automated', 'Average Peer'].join(',')]
+  for (const { id, name } of await csvStudents(deps, ids)) {
+    const cells = [csvText(name)]
+    let automated = 0
+    let peer = 0
+    for (const scores of columns) {
+      const row = scores.get(id)
+      const score = row?.automated ?? 0
+      const rating = row?.peer ?? 0
+      cells.push(String(score), String(rating))
+      automated += score
+      peer += rating
+    }
+    lines.push([...cells, automated / columns.length, peer / columns.length].join(','))
   }
   return `${lines.join('\r\n')}\r\n`
 }
 
 /** Submission, rating and download routes share the admin instance's authorization guard. */
 function registerOperatorSubmissionRoutes(admin: FastifyInstance, deps: AdminDeps): void {
+  admin.get<{ Params: { envId: string } }>(
+    '/environments/:envId/leaderboard.csv',
+    async (request, reply) => {
+      const { envId } = request.params
+      if (!deps.environments.get(envId))
+        return reply.code(404).send({ error: 'no such environment' })
+      return reply
+        .type('text/csv; charset=utf-8')
+        .header('Cache-Control', 'private, no-store')
+        .header(
+          'Content-Disposition',
+          `attachment; filename="leaderboard-${envId}-all-seasons.csv"`,
+        )
+        .send(await allSeasonsCsv(deps, envId))
+    },
+  )
+
   admin.get<{ Params: { id: string } }>('/seasons/:id/leaderboard.csv', async (request, reply) => {
     const season = await deps.storage.getSeason(request.params.id)
     if (season === undefined) {

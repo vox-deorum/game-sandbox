@@ -208,6 +208,7 @@ describe('admin API', () => {
         ['GET', `/api/admin/seasons/${id}/submissions/download`],
         ['GET', `/api/admin/seasons/${id}/ratings`],
         ['GET', `/api/admin/seasons/${id}/leaderboard.csv`],
+        ['GET', `/api/admin/environments/${ENV_ID}/leaderboard.csv`],
         ['GET', `/api/admin/submissions/whatever/download`],
       ]
       for (const [method, url] of routes) {
@@ -227,6 +228,7 @@ describe('admin API', () => {
       for (const url of [
         `/api/admin/seasons/${id}`,
         `/api/admin/seasons/${id}/leaderboard.csv`,
+        `/api/admin/environments/${ENV_ID}/leaderboard.csv`,
         '/api/admin/submissions/whatever/download',
       ]) {
         const res = await app.inject({ method: 'GET', url })
@@ -514,6 +516,76 @@ describe('admin API', () => {
   })
 
   describe('season ratings', () => {
+    it('returns 404 for an all-seasons export of an unknown game', async () => {
+      const res = await app.inject({
+        url: '/api/admin/environments/nope/leaderboard.csv',
+        headers: OPERATOR,
+      })
+      expect(res.statusCode).toBe(404)
+    })
+
+    it('averages automated and peer scores separately across seasons with automated results', async () => {
+      const url = `/api/admin/environments/${ENV_ID}/leaderboard.csv`
+      const practice = await declare()
+      const practiceAgent = await seedSubmission(practice, 'sam', { withSnapshot: false })
+      await storage.upsertRating({
+        season_id: practice,
+        env_id: ENV_ID,
+        rater_user_id: 'bob',
+        agent: agentRef(practiceAgent),
+        score: 5,
+        feedback: '',
+      })
+      expect((await app.inject({ url, headers: OPERATOR })).body).toBe(
+        'Student,Average Automated,Average Peer\r\n',
+      )
+
+      for (const [label, score] of [
+        ['Playground', 0],
+        ['=Final, round', 90],
+      ] as const) {
+        const id = await declare()
+        await storage.setSeasonLabel(id, label)
+        await storage.updateSeasonConfig(id, flappyConfig())
+        const ref = agentRef(await seedSubmission(id, users.idOf('carol'), { withSnapshot: false }))
+        const run = await createRun(
+          id,
+          users.idOf('operator'),
+          [ref],
+          [{ match_index: 0, game_index: 0, seed: 1, seats: [ref], seat_plan: 'solo' }],
+        )
+        await storage.recordGameResult({
+          game_id: first(await storage.listRunGames(run.id)).id,
+          seat_index: 0,
+          agent: ref,
+          episode_score: score,
+          agent_compute_ms_total: 4,
+          acted_tick_count: 2,
+          failed: false,
+        })
+        await storage.setRunStatus(run.id, 'completed')
+        if (label === 'Playground') {
+          const bob = await seedSubmission(id, 'bob', { withSnapshot: false })
+          await storage.upsertRating({
+            season_id: id,
+            env_id: ENV_ID,
+            rater_user_id: 'sam',
+            agent: agentRef(bob),
+            score: 3,
+            feedback: '',
+          })
+        }
+      }
+      const csv = await app.inject({ url, headers: OPERATOR })
+      expect(csv.headers['cache-control']).toContain('no-store')
+      expect(csv.body.split('\r\n')).toEqual([
+        `Student,Playground Automated,Playground Peer,"'=Final, round Automated","'=Final, round Peer",Average Automated,Average Peer`,
+        'bob,0,3,0,0,0,1.5',
+        'carol,0,0,90,0,45,0',
+        '',
+      ])
+    })
+
     it('escapes student names and exports only the header for an empty season', async () => {
       const seasonId = await declare()
       const url = `/api/admin/seasons/${seasonId}/leaderboard.csv`
@@ -1773,6 +1845,11 @@ describe('admin API', () => {
         headers: OPERATOR,
       })
       expect(csv.body).toBe('Student,AutomatedScore,PeerScore,RatingsGiven,RatingsReceived\r\n')
+      const all = await app.inject({
+        url: `/api/admin/environments/${ENV_ID}/leaderboard.csv`,
+        headers: OPERATOR,
+      })
+      expect(all.body).toBe('Student,Average Automated,Average Peer\r\n')
     })
 
     it('404s the status route for an unknown season', async () => {
@@ -1843,6 +1920,14 @@ describe('admin API', () => {
         headers: OPERATOR,
       })
       expect(csv.body.split('\r\n').slice(1)).toEqual(['carol,7,,0,0', ''])
+      const all = await app.inject({
+        url: `/api/admin/environments/${ENV_ID}/leaderboard.csv`,
+        headers: OPERATOR,
+      })
+      const label = id.slice(0, 8)
+      expect(all.body).toBe(
+        `Student,${label} Automated,${label} Peer,Average Automated,Average Peer\r\ncarol,7,0,7,0\r\n`,
+      )
     })
   })
 

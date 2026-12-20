@@ -15,6 +15,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 import {
+  allSeasonsCsvUrl,
   type Board,
   getAdminSeason,
   getEnvironmentLeaderboards,
@@ -160,6 +161,14 @@ watch(requestedSeasonId, load, { immediate: true })
             :download="`leaderboard-${season.id.slice(0, 8)}.csv`"
           >
             Export CSV
+          </UiButton>
+          <UiButton
+            size="tight"
+            variant="secondary"
+            :href="allSeasonsCsvUrl(envId)"
+            :download="`leaderboard-${envId}-all-seasons.csv`"
+          >
+            Export all seasons CSV
           </UiButton>
           <UiButton size="tight" :to="`/environments/${envId}/admin?season=${season.id}`">
             Manage season

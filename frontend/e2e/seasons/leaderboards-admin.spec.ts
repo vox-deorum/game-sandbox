@@ -327,6 +327,13 @@ test('a full season: submissions, an automated run, then left open for peer rati
     expect(rows).toHaveLength(4)
     const flapper = rows.find((row) => row.startsWith(`${OWNERS.flapper},`))?.split(',')
     expect(flapper).toEqual([OWNERS.flapper, expect.stringMatching(/\d/), '3.5', '0', '2'])
+    const exportingAll = page.waitForEvent('download')
+    await page.getByRole('link', { name: 'Export all seasons CSV' }).click()
+    const allSeasons = await exportingAll
+    expect(allSeasons.suggestedFilename()).toBe(`leaderboard-${ENV_ID}-all-seasons.csv`)
+    const allCsv = await readFile(await allSeasons.path(), 'utf8')
+    expect(allCsv).toContain(`${SEASONS.competition} Automated,${SEASONS.competition} Peer`)
+    expect(allCsv).toContain('Average Automated,Average Peer\r\n')
     const ratingsTables = page.locator('.ratings-tables')
     await expect(ratingsTables).toBeVisible()
     await expect(ratingsTables.getByRole('heading', { name: 'By agent' })).toBeVisible()

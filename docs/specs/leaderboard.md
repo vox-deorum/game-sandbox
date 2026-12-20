@@ -12,13 +12,15 @@ The **Matchups** table lists every game of the latest completed run. Each seat i
 
 ## Operator CSV export
 
-Operators can download both boards in one CSV for the selected season, including an unreleased preview. The season header keeps the download beside the management link.
+Operators can download scores for the selected season or for the whole game, including unreleased results. Both downloads sit beside the management link.
 
 ```text
-Season: Spring 2026                 [Export CSV] [Manage season]
+Season: Spring 2026     [Export CSV] [Export all seasons CSV] [Manage season]
 ```
 
-The file has one row per student with an active submission, sorted by display name. A missing name falls back to the account ID. Names that could trigger spreadsheet formulas get a leading apostrophe. Builtins and people who only rated agents have no row.
+Both files have one row per student with an active submission in any included season, sorted by display name. A missing name falls back to the account ID. Names and column headings that could trigger spreadsheet formulas get a leading apostrophe. Builtins and people who only rated agents have no row.
+
+### Selected season
 
 ```csv
 Student,AutomatedScore,PeerScore,RatingsGiven,RatingsReceived
@@ -29,6 +31,18 @@ Bob Smith,72.3,,5,0
 **AutomatedScore** is the student's mean score from the latest completed run. **PeerScore** is the mean of the ratings their submissions received this season, even below the three-rating ranking threshold. The export preserves both means without rounding and leaves missing scores blank.
 
 **RatingsGiven** counts ratings the student wrote, including ratings of builtins. **RatingsReceived** counts ratings behind the peer score. Editing a rating does not increase either count. The file contains no comments.
+
+### All seasons for one game
+
+Include a season when its automated board has at least one student score, even if that score is zero. A season with only peer ratings or builtin results does not count. Playground follows the same rule.
+
+```csv
+Student,Season 1 Automated,Season 1 Peer,Season 2 Automated,Season 2 Peer,Average Automated,Average Peer
+Alice Chen,80,4,90,5,85,4.5
+Bob Smith,70,3,0,0,35,1.5
+```
+
+Each season contributes two columns, oldest season first, using its label or the first eight characters of its ID. Scores follow the selected season rules, with missing scores and missed seasons counted as zero. Each average divides its own total by the number of included seasons. If none qualify, the file contains only the student and average headings.
 
 ## Automated board
 

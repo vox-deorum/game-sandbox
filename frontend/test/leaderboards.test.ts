@@ -361,6 +361,10 @@ describe('LeaderboardsPage', () => {
       'href',
       '/api/admin/seasons/iter-secret/leaderboard.csv',
     )
+    expect(screen.getByRole('link', { name: 'Export all seasons CSV' })).toHaveAttribute(
+      'href',
+      '/api/admin/environments/flappy_bird/leaderboard.csv',
+    )
   })
 
   it('lists unreleased seasons in the history table for an operator', async () => {
@@ -541,6 +545,10 @@ describe('LeaderboardsPage', () => {
       'href',
       '/api/admin/seasons/iter-1/leaderboard.csv',
     )
+    expect(screen.getByRole('link', { name: 'Export all seasons CSV' })).toHaveAttribute(
+      'href',
+      '/api/admin/environments/flappy_bird/leaderboard.csv',
+    )
   })
 
   it('hides the peer-ratings section and the Manage season link from a non-operator', async () => {
@@ -556,6 +564,7 @@ describe('LeaderboardsPage', () => {
     expect(screen.queryByText('Peer Ratings')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Manage season' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Export CSV' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Export all seasons CSV' })).toBeNull()
     expect(vi.mocked(listSeasonRatings)).not.toHaveBeenCalled()
   })
 
