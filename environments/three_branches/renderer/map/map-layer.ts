@@ -21,6 +21,7 @@ import type {
   TerrainContourRing,
   TerrainRoutePlan,
 } from '../core/types.js'
+import { terrainWashTexture } from '../effects/post-effects.js'
 import { PATTERN_CELLS, type TerrainArt, transparentUpperGrid } from '../terrain/terrain-art.js'
 import { pointToSegmentDistance } from '../terrain/terrain-helpers.js'
 import {
@@ -145,12 +146,26 @@ export function drawMap(scene: StaticScene, art?: TerrainArt): MapLayerView {
       cellSize,
       roadTreatment.edgeFadeCells * 2,
     )
+    // Trim the rounded west and east road ends flush with the village boundary.
+    const margin = (roadTreatment.targetWidthCells / 2 + roadTreatment.edgeFadeCells) * cellSize
+    roadBridgeCutout
+      .rect(-margin, 0, margin, span.height)
+      .rect(span.width, 0, margin, span.height)
+      .fill('#ffffff')
     roadLayers.view.setMask?.({ mask: roadBridgeCutout, inverse: true })
     naturalView.addChild(roadLayers.view, roadBridgeCutout)
     owned.push(roadLayers)
     graphics.push(...roadLayers.graphics)
     roadBridgeCutout.label = 'terrain-road-bridge-cutout'
     graphics.push(roadBridgeCutout)
+
+    const wash = terrainWashTexture()
+    owned.push({ destroy: () => wash.destroy(true) })
+    const pattern = new FillPattern(wash, 'repeat')
+    // Keep the wash off the four-cell material grid so their repeats rarely coincide.
+    const scale = (cellSize * 23) / wash.width
+    pattern.setTransform(new Matrix().scale(scale, scale).rotate(0.37))
+    addNatural(new Graphics().rect(0, 0, span.width, span.height).fill(pattern), 'terrain-wash')
 
     const structures = createSparseTiledGround(
       exactTerrainGrid(scene.topFirstRows, names, STRUCTURE_NAMES),
@@ -236,21 +251,30 @@ export function materialSurface(
   plan: TerrainContourPlan,
   material: string,
 ): (x: number, y: number) => boolean {
-  const parts = componentRings(plan, material).map(({ outer, holes }) => ({
-    bounds: ringBounds(outer.points),
-    outer: outer.points,
-    holes: holes.map((hole) => hole.points),
+  const parts = componentRings(plan, material).map((part) => ({
+    bounds: ringBounds(part.outer.points),
+    ...part,
   }))
   return (x, y) =>
     parts.some(
-      ({ bounds, outer, holes }) =>
-        x >= bounds.left &&
-        x <= bounds.right &&
-        y >= bounds.top &&
-        y <= bounds.bottom &&
-        ringContains(outer, x, y) &&
-        !holes.some((hole) => ringContains(hole, x, y)),
+      (part) =>
+        x >= part.bounds.left &&
+        x <= part.bounds.right &&
+        y >= part.bounds.top &&
+        y <= part.bounds.bottom &&
+        insideComponent(part, x, y),
     )
+}
+
+function insideComponent(
+  part: { outer: TerrainContourRing; holes: readonly TerrainContourRing[] },
+  x: number,
+  y: number,
+): boolean {
+  return (
+    ringContains(part.outer.points, x, y) &&
+    !part.holes.some((hole) => ringContains(hole.points, x, y))
+  )
 }
 
 function ringBounds(points: readonly ContourCoordinate[]): {
@@ -339,11 +363,7 @@ interface InkPiece {
  * Draw the hand-drawn ink line in deterministic broken runs along natural seams. Each run gets a
  * faint wide bleed underlay and a grain-textured body whose width and tone wobble piece by piece.
  */
-function inkGraphics(
-  plan: TerrainContourPlan,
-  cellSize: number,
-  fill: FillPattern,
-): Graphics {
+function inkGraphics(plan: TerrainContourPlan, cellSize: number, fill: FillPattern): Graphics {
   const ink = new Graphics()
   const spec = HEARTHSIDE_STYLE.terrain.seams.ink
   const color = HEARTHSIDE_STYLE.palette[spec.tint]
@@ -362,7 +382,7 @@ function inkGraphics(
           fill,
           width: piece.width * cellSize,
           alpha: run.alpha * piece.alpha,
-          cap: 'round',
+          cap: 'butt',
           join: 'round',
         })
       }
@@ -444,17 +464,50 @@ export function hatchGraphics(plan: TerrainContourPlan, cellSize: number): Graph
       }
     }
   }
+  addReflections(hatch, plan, cellSize)
   return hatch
 }
 
+/** Small broken glints cross the current. Keep both ends off the banks and islands. */
+function addReflections(hatch: Graphics, plan: TerrainContourPlan, cellSize: number): void {
+  for (const part of componentRings(plan, 'water')) {
+    const bounds = ringBounds(part.outer.points)
+    for (let row = Math.floor(bounds.top); row < bounds.bottom; row++) {
+      for (let col = Math.floor(bounds.left); col < bounds.right; col++) {
+        const unit = (key: string) => hashUnit(stableHashParts('glint', col, row, key))
+        if (unit('chance') > 0.32) continue
+        const x = col + unit('x')
+        const y = row + unit('y')
+        const span = 0.16 + unit('span') * 0.47
+        if (
+          !insideComponent(part, x, y) ||
+          !insideComponent(part, x - span, y) ||
+          !insideComponent(part, x + span, y)
+        )
+          continue
+        const width = cellSize * span
+        const left = cellSize * x - width / 2
+        const top = cellSize * y
+        hatch.moveTo(left, top).lineTo(left + width, top + width * 0.05)
+        if (unit('pair') < 0.5) {
+          hatch
+            .moveTo(left + width * 0.6, top + width * 0.25)
+            .lineTo(left + width * 1.2, top + width * 0.22)
+        }
+        hatch.stroke({
+          color: HEARTHSIDE_STYLE.palette.bone,
+          alpha: 0.16 + unit('light') * 0.32,
+          width: cellSize * 0.025,
+          cap: 'round',
+        })
+      }
+    }
+  }
+}
+
 /**
- * Scatter deterministic short stalk strokes across the reed surface. The marks carry the reed
- * texture until a bolder authored reed frame pass lands in the atlas.
- *
- * The scatter walks cells, since that is what makes it deterministic and evenly dense, but the
- * reed surface is the smooth contour polygon rather than the cells it was quantized from. Every
- * mark is placed by cell and then kept only if it lands on that surface, so the stalks stop where
- * the drawn bank stops instead of drawing the cell staircase back over it.
+ * Scatter fans of reeds with a dark root and a sunlit blade. Cells set the density, but
+ * roots and tips follow the smooth bank so the reeds never trace the grid staircase.
  */
 export function reedMarksGraphics(
   plan: TerrainContourPlan,
@@ -474,25 +527,36 @@ export function reedMarksGraphics(
       // the boundary outward as well as inward.
       const reedCell = groundNameForCode[line[column] ?? ''] === 'reeds'
       if (!reedCell && !onReeds(column + 0.5, row + 0.5)) continue
-      for (let mark = 0; mark < spec.perCell; mark += 1) {
+      const density = hashUnit(stableHashParts('reed-density', column, row))
+      const count = Math.round(spec.perCell * density * density * 2)
+      for (let mark = 0; mark < count; mark += 1) {
         const unit = (part: string): number =>
           hashUnit(stableHashParts('reed-mark', part, column, row, mark))
-        const x = column + 0.12 + 0.76 * unit('x')
-        const y = row + 0.12 + 0.76 * unit('y')
+        const x = column + unit('x')
+        const y = row + unit('y')
         if (!onReeds(x, y)) continue
         const length = minimumLength + (maximumLength - minimumLength) * unit('length')
-        const angle = -Math.PI / 2 + (unit('angle') - 0.5) * 0.9
-        const dx = (Math.cos(angle) * length) / 2
-        const dy = (Math.sin(angle) * length) / 2
-        marks
-          .moveTo((x - dx) * cellSize, (y - dy) * cellSize)
-          .lineTo((x + dx) * cellSize, (y + dy) * cellSize)
-          .stroke({
-            color,
-            width: spec.widthCells * cellSize,
-            alpha: spec.opacity,
-            cap: 'round',
-          })
+        const lean = (unit('angle') - 0.5) * 1.2
+        const rootX = x * cellSize
+        const rootY = y * cellSize
+        const width = spec.widthCells * cellSize
+        for (const blade of [-1, 1, 0]) {
+          const angle = lean + blade * 0.58
+          const height = length * (blade === 0 ? 1 : 0.5 + unit(`side${blade}`) * 0.42)
+          const dx = Math.sin(angle) * height
+          const dy = Math.cos(angle) * height
+          if (!onReeds(x + dx, y - dy)) continue
+          marks
+            .moveTo(rootX - width / 2, rootY)
+            .lineTo(rootX + (dx * cellSize - width) * 0.35, rootY - dy * cellSize * 0.58)
+            .lineTo(rootX + dx * cellSize, rootY - dy * cellSize)
+            .lineTo(rootX + (dx * cellSize + width) * 0.35, rootY - dy * cellSize * 0.58)
+            .lineTo(rootX + width / 2, rootY)
+            .fill({
+              color: blade === 0 ? HEARTHSIDE_STYLE.palette.silt : color,
+              alpha: spec.opacity,
+            })
+        }
       }
     }
   }

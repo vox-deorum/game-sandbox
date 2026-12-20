@@ -65,7 +65,9 @@ Desired result: terrain carries the Hearthside Ink material character and route 
 
 Keep the tintable terrain composition, deterministic patterning, routes, bridge ownership, and layer ownership. Bridge cells remain water in the contour pass, and their banks remain ordinary free shoreline beneath the shared deck cover. Remove the fixed daytime authored grade only. Keep the day cycle, texture outlines, emissives, and ungraded HUD and annotations.
 
-The live renderer has no fixed daytime authored grade. Terrain uses dedicated material colours, an even road base, and worn-stone path art. The current path treatment awaits owner visual approval, and terrain Gate B remains open.
+The live renderer has no fixed daytime authored grade. A light, stationary wash breaks up broad terrain fills beneath the buildings and bridges. The main road crosses darker ochre fields, and both the road and worn-stone paths have soft margins. The road ends stop at the village boundary. Blue-green water carries short, broken reflections, and uneven groups of tapered reeds follow the drawn banks. These details stay fixed in world space during camera movement and replay.
+
+Terrain Gate B remains open for owner review. At fitted scale, check that the main road stays readable across the fields. At middle and close scales, compare the banks, paths and bridge landings in daylight and at night.
 
 The owner selected the full-colour bridge atlas direction, with ink joints and visible ends plus portal and side overlap. The selected production-2 source and its exact prompt and normalization recipe are retained in `../art/bridge-texture-production-2/`. Production-1 remains archival provenance only. Gate A records this selection. Generated art supplies the bridge material and construction. Runtime supplies component layout, direct colour composition, ink joints, visual portal and side overlap, and shared visual geometry. Gate B remains pending visual integration in the fixture and generated villages.
 

@@ -1231,11 +1231,11 @@
     "violet": "#6b5d72",
     "timber": "#8a6246",
     "ground": "#9b8c67",
-    "road": "#a48259",
-    "path": "#b3aa8d",
-    "field": "#ac8754",
-    "bank": "#747453",
-    "stream": "#536666",
+    "road": "#b08d61",
+    "path": "#afa487",
+    "field": "#9e7845",
+    "bank": "#80764c",
+    "stream": "#48686c",
     "floor": "#765b3d",
     "wall": "#484238"
   },
@@ -1295,6 +1295,7 @@
       "water": {
         "frames": ["rippleA", "rippleB", "rippleC", "rippleD"],
         "tint": "stream",
+        "detailShift": 0.34,
         "opacity": 1
       },
       "wall": {
@@ -1345,22 +1346,22 @@
       },
       "ink": {
         "tint": "ink",
-        "widthCells": 0.15,
-        "opacity": 0.7,
+        "widthCells": 0.08,
+        "opacity": 0.54,
         "runLengthCells": [4, 9],
         "gapLengthCells": [0.6, 1.7]
       },
       "waterHatch": {
-        "tint": "ink",
-        "widthCells": 0.1,
-        "offsetsCells": [0.55, 1.05],
-        "opacity": 0.3
+        "tint": "water",
+        "widthCells": 0.07,
+        "offsetsCells": [0.28, 0.54],
+        "opacity": 0.22
       }
     },
     "reedMarks": {
-      "tint": "pine",
-      "widthCells": 0.05,
-      "lengthCells": [0.25, 0.5],
+      "tint": "wall",
+      "widthCells": 0.075,
+      "lengthCells": [0.24, 0.62],
       "perCell": 3,
       "opacity": 0.5
     },
@@ -1378,7 +1379,7 @@
         },
         "targetWidthCells": 2.1,
         "minimumWidthCells": 1.6,
-        "edgeFadeCells": 0.05,
+        "edgeFadeCells": 0.12,
         "opacity": 1
       },
       "path": {
@@ -1393,7 +1394,7 @@
           ]
         },
         "widthCells": 0.7,
-        "edgeFadeCells": 0.01,
+        "edgeFadeCells": 0.06,
         "opacity": 1
       }
     },

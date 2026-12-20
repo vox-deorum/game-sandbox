@@ -171,36 +171,65 @@ export function vignetteTexture(): Texture {
   return Texture.from(canvas)
 }
 
-/**
- * A seamless soft cloud-shadow mask: white with alpha from wrapped value noise, so a tint gives it
- * colour. A fixed seed keeps it identical on every mount, and three low octaves keep the patches
- * broad and their edges soft without a blur pass.
- */
+/** A stationary, broken wash at a finer scale than the moving cloud shadows. */
+export function terrainWashTexture(): Texture {
+  return noiseTexture(
+    512,
+    0x4b71,
+    [
+      { cells: 14, weight: 0.28 },
+      { cells: 37, weight: 0.32 },
+      { cells: 89, weight: 0.24 },
+      { cells: 211, weight: 0.16 },
+    ],
+    (value) => (value - 0.5) * 0.27,
+  )
+}
+
+/** A seamless white cloud mask with broad patches and soft edges. */
 export function cloudTexture(): Texture {
-  const size = 256
+  return noiseTexture(
+    256,
+    0x7a3c,
+    [
+      { cells: 3, weight: 0.6 },
+      { cells: 6, weight: 0.28 },
+      { cells: 12, weight: 0.12 },
+    ],
+    (value) => {
+      const cover = clamp((value - 0.46) / 0.22, 0, 1)
+      return cover * cover * (3 - 2 * cover)
+    },
+  )
+}
+
+/** Positive coverage lays down light, negative coverage lays down shadow. */
+function noiseTexture(
+  size: number,
+  seed: number,
+  layers: readonly { cells: number; weight: number }[],
+  coverage: (value: number) => number,
+): Texture {
   const canvas = document.createElement('canvas')
   canvas.width = size
   canvas.height = size
   const context = canvas.getContext('2d')
-  if (context === null) throw new Error('A 2D canvas is required for the Three Branches clouds.')
+  if (context === null) throw new Error('A 2D canvas is required for Three Branches washes.')
   const image = context.createImageData(size, size)
-  const octaves = [
-    { cells: 3, weight: 0.6 },
-    { cells: 6, weight: 0.28 },
-    { cells: 12, weight: 0.12 },
-  ].map((octave, index) => ({ ...octave, lattice: noiseLattice(octave.cells, 0x7a3c + index) }))
+  const octaves = layers.map((octave, index) => ({
+    ...octave,
+    lattice: noiseLattice(octave.cells, seed + index),
+  }))
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
       let value = 0
       for (const octave of octaves) {
         value += octave.weight * wrappedNoise(octave.lattice, octave.cells, x / size, y / size)
       }
-      const cover = clamp((value - 0.46) / 0.22, 0, 1)
+      const cover = coverage(value)
       const offset = (y * size + x) * 4
-      image.data[offset] = 255
-      image.data[offset + 1] = 255
-      image.data[offset + 2] = 255
-      image.data[offset + 3] = Math.round(cover * cover * (3 - 2 * cover) * 255)
+      image.data.fill(cover >= 0 ? 255 : 0, offset, offset + 3)
+      image.data[offset + 3] = Math.round(Math.abs(cover) * 255)
     }
   }
   context.putImageData(image, 0, 0)

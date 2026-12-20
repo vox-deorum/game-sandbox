@@ -176,28 +176,27 @@ describe('Three Branches map layer', () => {
     })
   })
 
-  it('draws deterministic reed mark strokes only where the ground grid has reeds', () => {
-    const strokeCount = (graphic: Graphics): number =>
-      graphic.context.instructions.filter((instruction) => instruction.action === 'stroke').length
+  const bladeCount = (graphic: Graphics): number =>
+    graphic.context.instructions.filter((instruction) => instruction.action === 'fill').length
+
+  it('draws deterministic reed clusters only where the ground grid has reeds', () => {
     const reedRows = ['ggggg', 'geeeg', 'geeeg', 'geeeg', 'ggggg']
 
     const withReeds = reedMarksGraphics(contourPlan(reedRows), reedRows, names, 16)
     const withReedsAgain = reedMarksGraphics(contourPlan(reedRows), reedRows, names, 16)
-    expect(strokeCount(withReeds)).toBeGreaterThan(0)
-    expect(strokeCount(withReeds)).toBe(strokeCount(withReedsAgain))
+    expect(bladeCount(withReeds)).toBeGreaterThan(0)
+    expect(bladeCount(withReeds)).toBe(bladeCount(withReedsAgain))
     expect(withReeds.getLocalBounds()).toEqual(withReedsAgain.getLocalBounds())
     withReeds.destroy()
     withReedsAgain.destroy()
 
     const plainRows = ['ggggg', 'ggggg']
     const withoutReeds = reedMarksGraphics(contourPlan(plainRows), plainRows, names, 16)
-    expect(strokeCount(withoutReeds)).toBe(0)
+    expect(bladeCount(withoutReeds)).toBe(0)
     withoutReeds.destroy()
   })
 
   it('draws reed marks on the reed surface rather than on the reed cells', () => {
-    const strokeCount = (graphic: Graphics): number =>
-      graphic.context.instructions.filter((instruction) => instruction.action === 'stroke').length
     // The surface, not the grid, decides where a stalk may go. A reed cell the surface never
     // reaches carries no marks, and a cell the surface does reach carries them without being a
     // reed cell, so the stalks follow the drawn bank in both directions.
@@ -205,11 +204,11 @@ describe('Three Branches map layer', () => {
     const plainRows = ['ggggg', 'ggggg', 'ggggg', 'ggggg', 'ggggg']
 
     const gated = reedMarksGraphics(contourPlan(plainRows), reedRows, names, 16)
-    expect(strokeCount(gated)).toBe(0)
+    expect(bladeCount(gated)).toBe(0)
     gated.destroy()
 
     const reached = reedMarksGraphics(contourPlan(reedRows), plainRows, names, 16)
-    expect(strokeCount(reached)).toBeGreaterThan(0)
+    expect(bladeCount(reached)).toBeGreaterThan(0)
     reached.destroy()
   })
 
@@ -410,6 +409,21 @@ describe('Three Branches map layer', () => {
     expect(folded).toEqual([])
   })
 
+  it('keeps the road fade within the village and the wash below the bridge decks', () => {
+    const { scene, art } = sparseLayerFixture()
+    const view = drawMap(scene, art)
+    const cutout = required(
+      view.naturalView.getChildByLabel('terrain-road-bridge-cutout') as Graphics | null,
+      'Missing road cutout',
+    )
+    expect(cutout.containsPoint({ x: -1, y: 16 })).toBe(true)
+    expect(cutout.containsPoint({ x: view.span.width + 1, y: 16 })).toBe(true)
+    expect(cutout.containsPoint({ x: 1, y: 16 })).toBe(false)
+    expect(view.naturalView.getChildByLabel('terrain-wash')).toBeTruthy()
+    expect(view.architectureView.getChildByLabel('terrain-bridge-decks')).toBeTruthy()
+    view.destroy()
+  })
+
   it('keeps bridge-water hatching beneath the shared route and deck cover', () => {
     const { scene, art } = sparseLayerFixture()
     const bridgeShore = art.contours.chains.find((chain) =>
@@ -492,7 +506,8 @@ describe('Three Branches map layer', () => {
     const originalTextureFrom = Texture.from
     let calls = 0
     const textureFrom = vi.spyOn(Texture, 'from').mockImplementation((input) => {
-      if (calls === 1) throw new Error('second bridge texture failed')
+      // The wash and first bridge succeed before the second bridge fails.
+      if (calls === 2) throw new Error('second bridge texture failed')
       calls += 1
       return originalTextureFrom(input)
     })
@@ -500,9 +515,11 @@ describe('Three Branches map layer', () => {
 
     expect(() => drawMap(scene, art)).toThrow('second bridge texture failed')
 
-    const generated = textureFrom.mock.results[0]?.value as Texture | undefined
-    expect(generated?.destroyed).toBe(true)
-    expect(generated?.source).toBeNull()
+    for (const result of textureFrom.mock.results.slice(0, 2)) {
+      const generated = result.value as Texture
+      expect(generated.destroyed).toBe(true)
+      expect(generated.source).toBeNull()
+    }
     const destroyedLabels = destroyContainer.mock.contexts.map(
       (container) => (container as Container).label,
     )
