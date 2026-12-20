@@ -286,11 +286,73 @@ async function buildSeasonSubmissionArchive(
   }
 }
 
-/**
- * The operator submission routes (list + individual download + whole-season archive), registered on the
- * already operator-gated admin instance so they share the one `onRequest` guard.
- */
+/** Quote CSV delimiters and keep spreadsheet applications from treating names as formulas. */
+function csvStudent(name: string): string {
+  const safe = /^(?:[\t\r\n]|\s*[=+@-])/.test(name) ? `'${name}` : name
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
+}
+
+/** Join the latest completed board and season ratings by student, including unscored submitters. */
+async function leaderboardCsv(deps: AdminDeps, seasonId: string): Promise<string> {
+  const [active, board, ratings] = await Promise.all([
+    deps.storage.listActiveSubmissionsBySeason(seasonId),
+    deps.storage.getAutomatedBoard(seasonId),
+    deps.storage.listRatingsBySeason(seasonId),
+  ])
+  const names = await deps.userDirectory.namesFor(active.map((row) => row.user_id))
+  const scores = new Map<string, number>()
+  for (const { agent, mean_score } of board) {
+    if (agent.kind === 'submission') scores.set(agent.user_id, mean_score)
+  }
+
+  const given = new Map<string, number>()
+  const received = new Map<string, { total: number; count: number }>()
+  for (const { rater_user_id, agent_user_id, score } of ratings) {
+    given.set(rater_user_id, (given.get(rater_user_id) ?? 0) + 1)
+    if (agent_user_id === null) continue
+    const stats = received.get(agent_user_id) ?? { total: 0, count: 0 }
+    stats.total += score
+    stats.count++
+    received.set(agent_user_id, stats)
+  }
+
+  const lines = ['Student,AutomatedScore,PeerScore,RatingsGiven,RatingsReceived']
+  const students = active.map(({ user_id }) => ({
+    id: user_id,
+    name: names.get(user_id) ?? user_id,
+  }))
+  for (const { id, name } of students.sort((a, b) => a.name.localeCompare(b.name))) {
+    const stats = received.get(id)
+    lines.push(
+      [
+        csvStudent(name),
+        scores.get(id),
+        stats ? stats.total / stats.count : '',
+        given.get(id) ?? 0,
+        stats?.count ?? 0,
+      ].join(','),
+    )
+  }
+  return `${lines.join('\r\n')}\r\n`
+}
+
+/** Submission, rating and download routes share the admin instance's authorization guard. */
 function registerOperatorSubmissionRoutes(admin: FastifyInstance, deps: AdminDeps): void {
+  admin.get<{ Params: { id: string } }>('/seasons/:id/leaderboard.csv', async (request, reply) => {
+    const season = await deps.storage.getSeason(request.params.id)
+    if (season === undefined) {
+      return reply.code(404).send({ error: 'no such season' })
+    }
+    return reply
+      .type('text/csv; charset=utf-8')
+      .header('Cache-Control', 'private, no-store')
+      .header(
+        'Content-Disposition',
+        `attachment; filename="leaderboard-${season.id.slice(0, 8)}.csv"`,
+      )
+      .send(await leaderboardCsv(deps, season.id))
+  })
+
   // The season's active submissions (one current attempt per participant, any status), each tagged with
   // whether a downloadable snapshot exists so the console can disable a download that has none.
   admin.get<{ Params: { id: string } }>('/seasons/:id/submissions', async (request, reply) => {

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import {
   activeWindows,
@@ -317,6 +318,15 @@ test('a full season: submissions, an automated run, then left open for peer rati
     await page.getByRole('link', { name: 'Leaderboard', exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/environments/${ENV_ID}/leaderboards/${season.id}`))
     await expect(page.getByText('Operator preview · unreleased')).toBeVisible()
+    const downloading = page.waitForEvent('download')
+    await page.getByRole('link', { name: 'Export CSV' }).click()
+    const download = await downloading
+    expect(download.suggestedFilename()).toBe(`leaderboard-${season.id.slice(0, 8)}.csv`)
+    const csv = await readFile(await download.path(), 'utf8')
+    const rows = csv.trimEnd().split(/\r?\n/)
+    expect(rows).toHaveLength(4)
+    const flapper = rows.find((row) => row.startsWith(`${OWNERS.flapper},`))?.split(',')
+    expect(flapper).toEqual([OWNERS.flapper, expect.stringMatching(/\d/), '3.5', '0', '2'])
     const ratingsTables = page.locator('.ratings-tables')
     await expect(ratingsTables).toBeVisible()
     await expect(ratingsTables.getByRole('heading', { name: 'By agent' })).toBeVisible()

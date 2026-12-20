@@ -1408,6 +1408,11 @@ export function adminSubmissionDownloadUrl(submissionId: string): string {
   return `${API_BASE}/admin/submissions/${encodeURIComponent(submissionId)}/download`
 }
 
+/** Operator download for the selected season's scores and rating counts. */
+export function leaderboardCsvUrl(seasonId: string): string {
+  return `${API_BASE}/admin/seasons/${encodeURIComponent(seasonId)}/leaderboard.csv`
+}
+
 /** The operator download URL for a whole season's active submissions, as one `.tar.gz`. */
 export function adminSeasonDownloadUrl(seasonId: string): string {
   return `${API_BASE}/admin/seasons/${encodeURIComponent(seasonId)}/submissions/download`

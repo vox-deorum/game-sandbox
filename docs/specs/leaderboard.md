@@ -10,6 +10,26 @@ A selected season's leaderboard header shows release time and board counts as pl
 
 The **Matchups** table lists every game of the latest completed run. Each seat in its Players column shows its normalized per-game episode score after the agent name, where higher is better. The top non-failed score is bold, and every seat tied at the top is bold. A seat that failed carries a **failed** tag, and its score is the environment's forfeit score. The operator's run-details page lists a run's games the same way. A game shows scores only once every seat has a result, so a pending, running, or interrupted game shows names only. See [Frontend](frontend.md#feedback) for rating a listed game from its replay while play is open.
 
+## Operator CSV export
+
+Operators can download both boards in one CSV for the selected season, including an unreleased preview. The season header keeps the download beside the management link.
+
+```text
+Season: Spring 2026                 [Export CSV] [Manage season]
+```
+
+The file has one row per student with an active submission, sorted by display name. A missing name falls back to the account ID. Names that could trigger spreadsheet formulas get a leading apostrophe. Builtins and people who only rated agents have no row.
+
+```csv
+Student,AutomatedScore,PeerScore,RatingsGiven,RatingsReceived
+Alice Chen,87.42,4.5,8,2
+Bob Smith,72.3,,5,0
+```
+
+**AutomatedScore** is the student's mean score from the latest completed run. **PeerScore** is the mean of the ratings their submissions received this season, even below the three-rating ranking threshold. The export preserves both means without rounding and leaves missing scores blank.
+
+**RatingsGiven** counts ratings the student wrote, including ratings of builtins. **RatingsReceived** counts ratings behind the peer score. Editing a rating does not increase either count. The file contains no comments.
+
 ## Automated board
 
 The automated board ranks agents by mean episode score. A higher value is always better for ranking, even when the environment also displays a native score where lower is better. The board shows the population standard deviation of episode scores beside the mean.

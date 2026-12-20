@@ -19,6 +19,7 @@ import {
   getAdminSeason,
   getEnvironmentLeaderboards,
   getSeasonLeaderboards,
+  leaderboardCsvUrl,
   listSeasons,
   type PublicSeasonView,
   type ResolvedSeasonSettings,
@@ -151,13 +152,19 @@ watch(requestedSeasonId, load, { immediate: true })
           <h2 class="leaderboards-sub">Season: {{ formatSeasonName(season) }}</h2>
           <UiBadge v-if="operatorPreview" variant="accent">Operator preview · unreleased</UiBadge>
         </div>
-        <UiButton
-          v-if="isAdmin(me.me)"
-          size="tight"
-          :to="`/environments/${envId}/admin?season=${season.id}`"
-        >
-          Manage season
-        </UiButton>
+        <div v-if="isAdmin(me.me)" class="leaderboards-season-actions">
+          <UiButton
+            size="tight"
+            variant="secondary"
+            :href="leaderboardCsvUrl(season.id)"
+            :download="`leaderboard-${season.id.slice(0, 8)}.csv`"
+          >
+            Export CSV
+          </UiButton>
+          <UiButton size="tight" :to="`/environments/${envId}/admin?season=${season.id}`">
+            Manage season
+          </UiButton>
+        </div>
       </div>
       <p v-if="releasedText !== null || currentCounts !== undefined" class="leaderboards-metadata">
         <span v-if="releasedText !== null">{{ releasedText }}</span>
@@ -247,7 +254,8 @@ watch(requestedSeasonId, load, { immediate: true })
   flex-wrap: wrap;
 }
 
-.leaderboards-season-title {
+.leaderboards-season-title,
+.leaderboards-season-actions {
   display: flex;
   align-items: baseline;
   gap: var(--space-3);

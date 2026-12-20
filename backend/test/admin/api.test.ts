@@ -207,6 +207,7 @@ describe('admin API', () => {
         ['GET', `/api/admin/seasons/${id}/submissions`],
         ['GET', `/api/admin/seasons/${id}/submissions/download`],
         ['GET', `/api/admin/seasons/${id}/ratings`],
+        ['GET', `/api/admin/seasons/${id}/leaderboard.csv`],
         ['GET', `/api/admin/submissions/whatever/download`],
       ]
       for (const [method, url] of routes) {
@@ -223,7 +224,11 @@ describe('admin API', () => {
 
     it('rejects an anonymous request with 401 auth_required', async () => {
       const id = await declare()
-      for (const url of [`/api/admin/seasons/${id}`, '/api/admin/submissions/whatever/download']) {
+      for (const url of [
+        `/api/admin/seasons/${id}`,
+        `/api/admin/seasons/${id}/leaderboard.csv`,
+        '/api/admin/submissions/whatever/download',
+      ]) {
         const res = await app.inject({ method: 'GET', url })
         expect(res.statusCode, url).toBe(401)
         expect(res.json()).toMatchObject({ code: 'auth_required' })
@@ -509,6 +514,20 @@ describe('admin API', () => {
   })
 
   describe('season ratings', () => {
+    it('escapes student names and exports only the header for an empty season', async () => {
+      const seasonId = await declare()
+      const url = `/api/admin/seasons/${seasonId}/leaderboard.csv`
+      const empty = await app.inject({ url, headers: OPERATOR })
+      expect(empty.headers['content-disposition']).toBe(
+        `attachment; filename="leaderboard-${seasonId.slice(0, 8)}.csv"`,
+      )
+      expect(empty.headers['cache-control']).toContain('no-store')
+      expect(empty.body).toBe('Student,AutomatedScore,PeerScore,RatingsGiven,RatingsReceived\r\n')
+      await seedSubmission(seasonId, '=Lee, "J"', { withSnapshot: false })
+      const csv = await app.inject({ url, headers: OPERATOR })
+      expect(csv.body).toBe(`${empty.body}"'=Lee, ""J""",,,0,0\r\n`)
+    })
+
     it('reports ratings grouped by rated agent and by rater, with names resolved', async () => {
       const seasonId = await declare()
       // carol is minted in build() already; resolve her id and her agent's row.
@@ -556,6 +575,20 @@ describe('admin API', () => {
         score: 4,
         feedback: 'Nice',
       })
+
+      const csv = await app.inject({
+        url: `/api/admin/seasons/${seasonId}/leaderboard.csv`,
+        headers: OPERATOR,
+      })
+      expect(csv.statusCode).toBe(200)
+      expect(csv.headers['content-type']).toContain('text/csv')
+      expect(csv.body.split('\r\n')).toEqual([
+        'Student,AutomatedScore,PeerScore,RatingsGiven,RatingsReceived',
+        'bob,,3,0,1',
+        'carol,,4.5,2,2',
+        'dave,,,0,0',
+        '',
+      ])
 
       const res = await app.inject({
         method: 'GET',
@@ -1735,6 +1768,11 @@ describe('admin API', () => {
       expect(body.latest_run.games).toHaveLength(1)
       expect(body.board.automated).toHaveLength(1)
       expect(first(body.board.automated).mean_score).toBe(7)
+      const csv = await app.inject({
+        url: `/api/admin/seasons/${id}/leaderboard.csv`,
+        headers: OPERATOR,
+      })
+      expect(csv.body).toBe('Student,AutomatedScore,PeerScore,RatingsGiven,RatingsReceived\r\n')
     })
 
     it('404s the status route for an unknown season', async () => {
@@ -1800,6 +1838,11 @@ describe('admin API', () => {
         user_name: 'carol',
       })
       expect(first(first(body.board.games).seats)).toMatchObject({ user_name: 'carol' })
+      const csv = await app.inject({
+        url: `/api/admin/seasons/${id}/leaderboard.csv`,
+        headers: OPERATOR,
+      })
+      expect(csv.body.split('\r\n').slice(1)).toEqual(['carol,7,,0,0', ''])
     })
   })
 

@@ -6,7 +6,8 @@ import { flappyMeta } from './helpers/fixtures.js'
 import { signedInMe } from './helpers/me.js'
 import { memoryRouter, renderWithMe } from './helpers/render.js'
 
-vi.mock('../src/api/client.js', () => ({
+vi.mock('../src/api/client.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/api/client.js')>()),
   // The factory is hoisted above imports, so it inlines the signed-in `/api/me` shape rather than
   // calling the shared helper (a runtime value, unavailable this early). The `Promise<Me>` annotation
   // type-checks the literal against the production shape so it cannot drift. Matches
@@ -356,6 +357,10 @@ describe('LeaderboardsPage', () => {
     await waitFor(() => expect(vi.mocked(getAdminSeason)).toHaveBeenCalledWith('iter-secret'))
     await screen.findByText('Scoreboard')
     expect(screen.getByText(/Operator preview/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Export CSV' })).toHaveAttribute(
+      'href',
+      '/api/admin/seasons/iter-secret/leaderboard.csv',
+    )
   })
 
   it('lists unreleased seasons in the history table for an operator', async () => {
@@ -521,7 +526,7 @@ describe('LeaderboardsPage', () => {
     await waitFor(() => expect(vi.mocked(listSeasons)).toHaveBeenCalledWith('flappy_bird'))
   })
 
-  it('shows a Manage season link to the console for an operator', async () => {
+  it('lets an operator export and manage the selected released season', async () => {
     vi.mocked(getMe).mockResolvedValue(signedInMe('dev-user', 'admin'))
     vi.mocked(getEnvironmentLeaderboards).mockResolvedValue({
       current: { season: season(), settings: settings(), board: board() },
@@ -532,6 +537,10 @@ describe('LeaderboardsPage', () => {
 
     const link = await screen.findByRole('link', { name: 'Manage season' })
     expect(link).toHaveAttribute('href', '/environments/flappy_bird/admin?season=iter-1')
+    expect(screen.getByRole('link', { name: 'Export CSV' })).toHaveAttribute(
+      'href',
+      '/api/admin/seasons/iter-1/leaderboard.csv',
+    )
   })
 
   it('hides the peer-ratings section and the Manage season link from a non-operator', async () => {
@@ -546,6 +555,7 @@ describe('LeaderboardsPage', () => {
     await screen.findByText('Scoreboard')
     expect(screen.queryByText('Peer Ratings')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Manage season' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Export CSV' })).toBeNull()
     expect(vi.mocked(listSeasonRatings)).not.toHaveBeenCalled()
   })
 
