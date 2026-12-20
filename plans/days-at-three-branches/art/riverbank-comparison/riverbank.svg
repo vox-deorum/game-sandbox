@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2048" height="256" viewBox="0 0 1024 128">
+  <defs>
+    <radialGradient id="moss">
+      <stop stop-color="#343619"/>
+      <stop offset=".55" stop-color="#515124" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#605328" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="wash" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence baseFrequency=".07" numOctaves="4" seed="11" result="pigment"/>
+      <feDisplacementMap in="SourceGraphic" in2="pigment" scale="36" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="tooth" x="-10%" y="-15%" width="120%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence baseFrequency=".28" numOctaves="3" seed="71" result="ink"/>
+      <feDisplacementMap in="SourceGraphic" in2="ink" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <g id="blade">
+      <path d="M0 0Q-17-31 1-72Q-6-44 3-27L4-14Z" stroke="#383123" stroke-width="1.2"/>
+      <path d="M0-3Q-12-37 0-68Q-8-39 1-22Z" fill="#f5d892" opacity=".6"/>
+      <path d="M1-3L-3-32L3-16Z" fill="#392b20" opacity=".67"/>
+    </g>
+    <g id="rush">
+      <path d="M0 0Q-8-45 1-91" fill="none" stroke="#49341f" stroke-width="3"/>
+      <path d="M-5-58L-6-69L-2-84L3-83L4-76L1-57L-3-55Z" stroke="#39291b" stroke-width="2" fill="#854b26"/>
+      <path d="M-5-64L-3-80L1-82L-2-62Z" fill="#dfab52"/>
+    </g>
+    <g id="tuft">
+      <use xlink:href="#blade" transform="rotate(-72) scale(.85 .69)" fill="#56562f"/>
+      <use xlink:href="#blade" transform="rotate(67) scale(.9 .73)" fill="#79703a"/>
+      <use xlink:href="#blade" transform="rotate(-29) scale(1.25 .91)" fill="#575328"/>
+      <use xlink:href="#blade" transform="rotate(17) scale(.95 1.12)" fill="#98813f"/>
+      <use xlink:href="#blade" transform="rotate(43) scale(1 .97)" fill="#4b5026"/>
+      <use xlink:href="#blade" transform="rotate(-50) scale(.95 .85)" fill="#ab8a45"/>
+      <use xlink:href="#blade" transform="rotate(-8) scale(.78 .72)" fill="#b79242"/>
+      <use xlink:href="#blade" transform="rotate(90) scale(.86 .51)" fill="#56512a"/>
+      <use xlink:href="#blade" transform="rotate(141) scale(.89 .35)" fill="#776531"/>
+      <use xlink:href="#blade" transform="rotate(-117) scale(.9 .57)" fill="#656233"/>
+      <use xlink:href="#blade" transform="rotate(-163) scale(.87 .32)" fill="#c19747"/>
+    </g>
+    <g id="stone">
+      <path d="M-20-4L-11-15L5-17L20-8L17 7L7 14L-12 13L-21 5Z" stroke="#382e25" stroke-width="2"/>
+      <path d="M-20-4L-10-14L5-16L15-10L6-8L1-2L-16 2Z" fill="#fae6b5" opacity=".53"/>
+      <path d="M-20 5L-6 8L4 5L13 0L18-7L16 6L7 13L-11 12Z" fill="#302921" opacity=".55"/>
+      <path d="M-15-9L-7-14L1-14L-6-11Z" fill="#f7e2b0"/>
+    </g>
+    <g id="gravel">
+      <use xlink:href="#stone" transform="translate(-39 4) rotate(24) scale(.49)" fill="#827460"/>
+      <use xlink:href="#stone" transform="translate(-26 -17) scale(.28)" fill="#bfa476"/>
+      <use xlink:href="#stone" transform="translate(-9 1) rotate(-25)" fill="#8f8068"/>
+      <use xlink:href="#stone" transform="translate(22 -11) rotate(33) scale(.65)" fill="#686051"/>
+      <use xlink:href="#stone" transform="translate(15 13) rotate(-13) scale(.48)" fill="#aa9066"/>
+      <use xlink:href="#stone" transform="translate(43 -7) scale(.22)" fill="#af996e"/>
+      <use xlink:href="#stone" transform="translate(-27 23) scale(.2)" fill="#716045"/>
+    </g>
+    <g id="leaf">
+      <path d="M0 0Q-18-14-5-35L-2-32L3-42L8-27L12-29Q16-13 0 0" stroke="#363320" stroke-width="1.6"/>
+      <path d="M0 0Q-1-26 3-39L-3-29L-5-32L-8-21L-4-15L-8-16Z" fill="#dfca77" opacity=".5"/>
+    </g>
+    <g id="rosette">
+      <use xlink:href="#leaf" transform="rotate(-78)" fill="#4d582f"/>
+      <use xlink:href="#leaf" transform="rotate(-16) scale(1 1.17)" fill="#7c7a37"/>
+      <use xlink:href="#leaf" transform="rotate(55)" fill="#5f6b32"/>
+      <use xlink:href="#leaf" transform="rotate(129) scale(.95)" fill="#545626"/>
+      <use xlink:href="#leaf" transform="rotate(207) scale(.91)" fill="#737130"/>
+      <use xlink:href="#leaf" transform="rotate(-48) scale(.72)" fill="#848043"/>
+      <use xlink:href="#leaf" transform="rotate(19) scale(.61)" fill="#939142"/>
+      <use xlink:href="#leaf" transform="rotate(91) scale(.63)" fill="#888339"/>
+      <use xlink:href="#leaf" transform="rotate(168) scale(.53)" fill="#66652d"/>
+    </g>
+  </defs>
+  <ellipse cx="832" cy="64" rx="54" ry="46" fill="url(#moss)" filter="url(#wash)"/>
+  <g filter="url(#tooth)">
+    <g transform="translate(960 64)">
+      <path fill="#504423" d="M-54 7l14-4 6 4-14 5z M-40 21l21-10-6 7z M12-31l7-3 2 4-5 3z M33-4l18 19-13-7z M-37-11l-5-18 10 11z M-2 27l13-7-9 11z M-18 45l11-14-2 10z"/>
+      <path fill="#e5c57c" d="M-54 7l13-6 2 5z M-17-34l23 3-13 4z M37-22l9-12-3 12z M21 17l17 8-12 1z M-10 22l10-10-4 9z M-25-7l6-12 2 9z M17 42l12-5-5 6z"/>
+      <use xlink:href="#stone" transform="translate(14 -10) rotate(-24) scale(.44)" fill="#917651"/>
+      <use xlink:href="#stone" transform="translate(-2 1) rotate(32) scale(.22)" fill="#bb9c68"/>
+      <use xlink:href="#stone" transform="translate(10 7) scale(.16)" fill="#866d48"/>
+    </g>
+    <g transform="translate(64 90)">
+      <use xlink:href="#tuft" transform="rotate(5) scale(1 .92)"/>
+      <use xlink:href="#rush" transform="rotate(-15) scale(.93)"/>
+      <use xlink:href="#rush" transform="rotate(32) scale(.81)"/>
+      <use xlink:href="#tuft" transform="translate(-17 6) rotate(-32) scale(.52)"/>
+    </g>
+    <g transform="translate(192 68)">
+      <use xlink:href="#tuft" transform="rotate(-62) scale(.72)"/>
+      <use xlink:href="#tuft" transform="rotate(123) scale(.68)"/>
+      <use xlink:href="#tuft" transform="rotate(31) scale(.74)"/>
+    </g>
+    <g transform="translate(320 68)">
+      <use xlink:href="#rosette" transform="translate(-17 6) rotate(-27) scale(.86)"/>
+      <use xlink:href="#rosette" transform="translate(17 -16) rotate(48) scale(.82)"/>
+      <use xlink:href="#rosette" transform="translate(21 21) rotate(-19) scale(.56)"/>
+    </g>
+    <use xlink:href="#gravel" transform="translate(448 64)"/>
+    <g transform="translate(576 64)">
+      <use xlink:href="#gravel" transform="translate(-8 -17) rotate(-14) scale(.84)"/>
+      <use xlink:href="#stone" transform="translate(18 12) rotate(31) scale(1.45 1.12)" fill="#716959"/>
+      <use xlink:href="#stone" transform="translate(-19 14) rotate(-33) scale(.62)" fill="#a99678"/>
+      <use xlink:href="#stone" transform="translate(-6 36) scale(.36)" fill="#746752"/>
+    </g>
+    <g transform="translate(704 64)">
+      <use xlink:href="#tuft" transform="translate(-21 6) rotate(-45) scale(.52)"/>
+      <use xlink:href="#gravel" transform="translate(6 14) rotate(8) scale(.83)"/>
+      <use xlink:href="#rosette" transform="translate(14 -12) rotate(18) scale(.8)"/>
+    </g>
+  </g>
+</svg>
